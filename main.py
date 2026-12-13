@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
-"""The Cat Is Innocent: a flat vector style picture drawn with pure Python.
+"""Under Oath, Under Water: one flat picture drawn with pure Python.
 
-A saintly orange cat sits with its eyes closed and its front paws tucked
-into two oversized white oven mitts, as if that settled the matter. It
-does not: a tipped paint can, a trail of red pawprints leading straight
-to the cat, red paint on one ear tip and a red smear on one mitt tell
-the whole story at thumbnail size.
+A serene orange cat raises one paw and swears it is innocent. The
+goldfish bowl stuck on its head, ears poking up into the water, the
+fish still swimming inside, and the wet pawprint below say otherwise.
+No text: the single clue carries the joke at thumbnail size.
 
-The program writes one 1024x1024 PNG to /output/entry.png (override the
-folder with MAKEFUN_OUTPUT_DIR). No third party packages: shapes are
-rasterised at double size, box downsampled for smooth edges, and the PNG
-is encoded with zlib and struct from the standard library.
+Writes one 1024x1024 PNG to /output/entry.png (override the folder
+with MAKEFUN_OUTPUT_DIR). Standard library only: shapes are
+rasterised at double size, box downsampled for smooth edges, and the
+PNG is encoded with zlib and struct.
 """
 
 import math
@@ -23,28 +22,18 @@ SS = 2
 W = SIZE * SS
 H = SIZE * SS
 
-# Palette: warm cream room, teal rug, orange cat, one loud red.
-WALL = (246, 231, 199)
-WALL_SHADE = (238, 216, 176)
-FLOOR = (196, 141, 92)
-FLOOR_LINE = (176, 120, 74)
-BASEBOARD = (255, 248, 232)
-SPOT = (252, 240, 205)
-RUG = (42, 128, 128)
-RUG_RING = (31, 104, 108)
-CAT = (240, 144, 52)
-CAT_DARK = (214, 110, 34)
-CAT_CREAM = (255, 236, 205)
-PINK = (244, 150, 150)
-INK = (62, 42, 32)
-RED = (214, 40, 40)
-RED_DARK = (178, 28, 34)
-MITT = (255, 252, 246)
-MITT_SHADE = (232, 222, 205)
-CAN = (120, 132, 140)
-CAN_DARK = (92, 104, 112)
-FRAME = (120, 78, 48)
-PICTURE = (190, 220, 226)
+CREAM = (248, 234, 201)
+SPOT = (252, 242, 214)
+INK = (35, 28, 24)
+CAT = (243, 146, 55)
+CAT_DARK = (205, 105, 32)
+PINK = (246, 158, 148)
+GLASS = (222, 242, 248)
+WATER = (92, 190, 232)
+WATER_DARK = (58, 150, 205)
+FISH = (247, 140, 40)
+FISH_DARK = (214, 102, 28)
+DROP = (92, 180, 225)
 
 canvas = bytearray(W * H * 3)
 
@@ -115,7 +104,7 @@ def capsule(x1, y1, x2, y2, radius, color):
 
 
 def arc(cx, cy, rx, ry, start_deg, end_deg, radius, color):
-    steps = 40
+    steps = 48
     prev = None
     for i in range(steps + 1):
         a = math.radians(start_deg + (end_deg - start_deg) * i / steps)
@@ -125,159 +114,154 @@ def arc(cx, cy, rx, ry, start_deg, end_deg, radius, color):
         prev = point
 
 
-def pawprint(cx, cy, scale, angle_deg, color):
-    """One red pawprint: a pad and four toes, rotated as a group."""
-    a = math.radians(angle_deg)
-    cos_a, sin_a = math.cos(a), math.sin(a)
-
-    def place(dx, dy):
-        return (cx + (dx * cos_a - dy * sin_a) * scale,
-                cy + (dx * sin_a + dy * cos_a) * scale)
-
-    pad_x, pad_y = place(0, 9)
-    ellipse(pad_x, pad_y, 16 * scale, 16 * scale, color)
-    for dx, dy, r in ((-21, -7, 7), (-8, -16, 7.5), (8, -16, 7.5), (21, -7, 7)):
-        toe_x, toe_y = place(dx, dy)
-        ellipse(toe_x, toe_y, r * scale, r * scale, color)
+def outlined_ellipse(cx, cy, rx, ry, color, width=7):
+    ellipse(cx, cy, rx + width, ry + width, INK)
+    ellipse(cx, cy, rx, ry, color)
 
 
-def room():
-    rect(0, 0, SIZE, 768, WALL)
-    rect(0, 768, SIZE, SIZE, FLOOR)
-    for x in range(-200, SIZE + 200, 170):
-        capsule(x, 1024, x + 130, 768, 3, FLOOR_LINE)
-    rect(0, 744, SIZE, 772, BASEBOARD)
-    ellipse(640, 470, 360, 360, SPOT)
-    # A crooked picture frame: the room noticed, even if the cat did not.
-    polygon([(96, 120), (330, 92), (352, 300), (118, 328)], FRAME)
-    polygon([(118, 140), (312, 116), (330, 282), (136, 306)], PICTURE)
-    ellipse(222, 212, 62, 30, (90, 150, 170))
-    polygon([(278, 212), (316, 184), (316, 240)], (90, 150, 170))
-    ellipse(192, 204, 7, 7, INK)
-    # Rug under the accused.
-    ellipse(640, 906, 370, 96, RUG_RING)
-    ellipse(640, 900, 348, 84, RUG)
+def outlined_polygon(points, color, width=7):
+    polygon(points, color)
+    for i in range(len(points)):
+        x1, y1 = points[i]
+        x2, y2 = points[(i + 1) % len(points)]
+        capsule(x1, y1, x2, y2, width, INK)
 
 
-def paint_can_and_trail():
-    # Spilled red puddle first, then the can lying on its side.
-    ellipse(196, 884, 150, 40, RED)
-    ellipse(150, 866, 96, 30, RED)
-    ellipse(272, 902, 92, 26, RED_DARK)
-    polygon([(104, 724), (238, 700), (276, 862), (140, 888)], CAN)
-    polygon([(112, 764), (246, 740), (258, 800), (124, 824)], CAT_CREAM)
-    pawprint(184, 782, 0.9, 0, RED)
-    ellipse(256, 782, 58, 82, CAN_DARK)
-    ellipse(256, 782, 43, 67, RED)
-    ellipse(244, 760, 17, 28, (232, 84, 76))
+def outlined_capsule(x1, y1, x2, y2, radius, color, width=7):
+    capsule(x1, y1, x2, y2, radius + width, INK)
+    capsule(x1, y1, x2, y2, radius, color)
 
 
-def trail():
-    # Drawn last, in the foreground: the trail walks in a gentle curve
-    # across the rug and stops right at the cat's clean hind paws.
-    steps = [
-        (336, 922, 1.55, 82),
-        (432, 954, 1.6, 96),
-        (524, 924, 1.65, 84),
-    ]
-    for x, y, scale, angle in steps:
-        pawprint(x, y, scale, angle, RED)
+def droplet(cx, cy, scale):
+    polygon([(cx, cy - 26 * scale), (cx + 15 * scale, cy + 8 * scale),
+             (cx - 15 * scale, cy + 8 * scale)], DROP)
+    ellipse(cx, cy + 8 * scale, 15 * scale, 12 * scale, DROP)
+    ellipse(cx - 5 * scale, cy + 4 * scale, 4 * scale, 6 * scale, GLASS)
 
 
-def mitt(cx, cy, tilt, smear):
-    """One oversized white oven mitt, quilted, with a red cuff."""
-    a = math.radians(tilt)
-    cos_a, sin_a = math.cos(a), math.sin(a)
-
-    def place(dx, dy):
-        return (cx + dx * cos_a - dy * sin_a, cy + dx * sin_a + dy * cos_a)
-
-    # Thumb first so the palm overlaps its root. The paw points down,
-    # so the cuff sits at the top, around the wrist.
-    thumb = place(-62 if tilt < 0 else 62, 18)
-    ellipse(thumb[0], thumb[1], 28, 44, MITT)
-    ellipse(cx, cy, 60, 84, MITT)
-    # Quilt diamonds, kept faint so the mitt still reads white.
-    for dx in (-36, -12, 12, 36):
-        p1 = place(dx - 16, -30)
-        p2 = place(dx + 16, 58)
-        capsule(p1[0], p1[1], p2[0], p2[1], 3, MITT_SHADE)
-    # Cuff at the wrist, with a white stripe.
-    cuff = [place(-56, -96), place(56, -96), place(60, -44), place(-60, -44)]
-    polygon(cuff, RED)
-    stripe = [place(-58, -58), place(58, -58), place(59, -46), place(-59, -46)]
-    polygon(stripe, MITT)
-    if smear:
-        spot = place(26, 8)
-        ellipse(spot[0], spot[1], 24, 17, RED)
-        drip = place(40, 34)
-        ellipse(drip[0], drip[1], 10, 18, RED)
+def wet_pawprint(cx, cy, scale, color):
+    ellipse(cx, cy + 16 * scale, 30 * scale, 22 * scale, color)
+    for dx, dy, r in ((-38, -8, 11), (-14, -22, 12), (12, -22, 12),
+                      (36, -8, 11)):
+        ellipse(cx + dx * scale, cy + dy * scale, r * scale, r * scale, color)
 
 
-def cat():
-    # Tail curls around the rug, striped, tip flicked up at the end.
-    arc(648, 812, 252, 92, 8, 168, 30, CAT)
-    for angle in (28, 58, 88, 118, 146):
-        a = math.radians(angle)
-        x = 648 + 252 * math.cos(a)
-        y = 812 + 92 * math.sin(a)
-        capsule(x - 8, y - 24, x + 8, y + 24, 9, CAT_DARK)
-    ellipse(904, 806, 34, 30, CAT)
-    # Sitting body: a calm pear, cream belly, haunches either side.
-    ellipse(512, 796, 104, 118, CAT)
-    ellipse(772, 796, 104, 118, CAT)
-    ellipse(642, 700, 196, 232, CAT)
-    ellipse(642, 748, 138, 172, CAT_CREAM)
-    # Ears, one tip dipped in red paint.
-    polygon([(492, 330), (512, 168), (624, 262)], CAT)
-    polygon([(792, 330), (772, 168), (660, 262)], CAT)
-    polygon([(516, 306), (528, 214), (592, 268)], PINK)
-    polygon([(768, 306), (756, 214), (692, 268)], PINK)
-    ellipse(766, 196, 15, 20, RED)
-    ellipse(756, 228, 8, 12, RED)
-    # Head, round and composed.
-    ellipse(642, 386, 198, 176, CAT)
-    ellipse(642, 452, 118, 92, CAT_CREAM)
-    # Forehead stripes.
-    for dx in (-62, 0, 62):
-        capsule(642 + dx, 232, 642 + dx, 282, 10, CAT_DARK)
-    # Closed eyes: serene arcs, not a care in the world.
-    arc(556, 382, 44, 30, 15, 165, 8, INK)
-    arc(728, 382, 44, 30, 15, 165, 8, INK)
-    # Brows lifted in mild surprise that anyone would ask.
-    arc(556, 338, 40, 22, 200, 340, 6, CAT_DARK)
-    arc(728, 338, 40, 22, 200, 340, 6, CAT_DARK)
+def ear(cx, flip):
+    """One ear poking up through the bowl rim into the water."""
+    points = [(cx - 62, 238), (cx - 34 * flip, 52), (cx + 58, 196),
+              (cx + 52, 238)]
+    outlined_polygon(points, CAT)
+    inner = [(cx - 30, 205), (cx - 24 * flip, 96), (cx + 28, 182)]
+    polygon(inner, PINK)
+    for y in (128, 164):
+        capsule(cx - 22, y, cx + 22, y + 6, 7, CAT_DARK)
+
+
+def fish(cx, cy):
+    # Tail, body, fins, eye: the witness, still swimming.
+    outlined_polygon([(cx - 58, cy), (cx - 122, cy - 46),
+                      (cx - 104, cy), (cx - 122, cy + 48)], FISH, 5)
+    outlined_ellipse(cx, cy, 72, 44, FISH, 5)
+    outlined_polygon([(cx - 8, cy - 38), (cx + 24, cy - 74),
+                      (cx + 46, cy - 34)], FISH, 5)
+    outlined_polygon([(cx + 2, cy + 34), (cx + 34, cy + 66),
+                      (cx + 52, cy + 28)], FISH, 5)
+    arc(cx + 34, cy, 22, 34, 110, 250, 5, FISH_DARK)
+    ellipse(cx + 48, cy - 8, 7, 7, INK)
+    for dx in (-28, -4, 20):
+        arc(cx + dx, cy + 4, 16, 24, 100, 260, 4, FISH_DARK)
+
+
+def bowl():
+    # Glass body, water with a flat surface, rim on top.
+    outlined_ellipse(545, 282, 302, 196, GLASS, 8)
+    ellipse(545, 318, 278, 158, WATER)
+    rect(272, 208, 818, 330, WATER)
+    ellipse(545, 208, 273, 26, WATER)
+    # Ears submerged: orange blocks under the surface, tips above rim.
+    rect(340, 196, 478, 244, CAT)
+    rect(612, 196, 750, 244, CAT)
+    capsule(340, 244, 478, 244, 6, INK)
+    capsule(612, 244, 750, 244, 6, INK)
+    capsule(356, 222, 420, 222, 8, CAT_DARK)
+    capsule(640, 222, 706, 222, 8, CAT_DARK)
+    # Water surface line and ripples, redrawn over the ears.
+    capsule(278, 208, 812, 208, 5, WATER_DARK)
+    for x, y in ((330, 258), (700, 252), (640, 398), (356, 402)):
+        arc(x, y, 34, 9, 15, 165, 4, WATER_DARK)
+    for x, y, r in ((700, 330, 9), (724, 364, 12), (688, 372, 7),
+                    (336, 336, 8), (360, 372, 6)):
+        arc(x, y, r, r, 0, 360, 4, WATER_DARK)
+    fish(545, 330)
+    # Bowl outline and rim last so the glass reads as one object.
+    arc(545, 282, 302, 196, 0, 360, 8, INK)
+    ellipse(545, 112, 282, 40, GLASS)
+    arc(545, 112, 282, 40, 0, 360, 8, INK)
+    arc(545, 112, 238, 28, 0, 360, 4, WATER_DARK)
+    # Ear tips last, poking up through the rim into the bowl.
+    ear(408, 1)
+    ear(682, -1)
+    # Glass shine down the left side.
+    arc(318, 292, 52, 128, 100, 215, 10, (255, 255, 255))
+
+
+def cat_body():
+    # Raised oath arm first, behind the paw pads.
+    outlined_capsule(300, 820, 212, 500, 58, CAT, 8)
+    # Body: one calm orange mass under the bowl, flat base line.
+    outlined_ellipse(590, 700, 292, 202, CAT, 8)
+    rect(300, 700, 880, 902, CAT)
+    capsule(300, 902, 880, 902, 7, INK)
+    capsule(232, 902, 908, 902, 7, INK)
+    # Side stripes, kept inside the body silhouette.
+    for x, y, tilt in ((392, 556, 18), (384, 626, 14), (792, 566, -18),
+                       (800, 656, -14), (786, 766, -12)):
+        capsule(x - 34, y, x + 34, y + tilt, 11, CAT_DARK)
+    # Forehead stripes peeking under the bowl.
+    for dx in (-70, 0, 70):
+        polygon([(590 + dx - 16, 486), (590 + dx + 16, 486),
+                 (590 + dx, 548)], CAT_DARK)
+    # Serene closed eyes.
+    arc(462, 590, 46, 34, 15, 165, 8, INK)
+    arc(718, 590, 46, 34, 15, 165, 8, INK)
     # Nose and the smallest possible smile.
-    polygon([(624, 446), (660, 446), (642, 468)], PINK)
-    arc(618, 472, 26, 18, 20, 150, 6, INK)
-    arc(666, 472, 26, 18, 30, 160, 6, INK)
-    # Cheek blush, plus one red dot the mitts failed to prevent.
-    ellipse(508, 458, 34, 20, (248, 178, 150))
-    ellipse(776, 458, 34, 20, (248, 178, 150))
-    ellipse(792, 432, 13, 13, RED)
-    # Whiskers.
+    polygon([(572, 646), (608, 646), (590, 668)], PINK)
+    arc(564, 672, 28, 20, 20, 150, 7, INK)
+    arc(616, 672, 28, 20, 30, 160, 7, INK)
+    arc(590, 742, 52, 18, 25, 155, 6, CAT_DARK)
+    # Whiskers, long and unbothered.
     for side in (-1, 1):
-        for dy, lift in ((-16, -14), (2, 0), (20, 16)):
-            capsule(642 + side * 92, 452 + dy,
-                    642 + side * 216, 452 + dy + lift, 4, INK)
-    # Front legs go straight down into the mitts, held up like evidence
-    # bags the cat prepared itself. One mitt carries a red smear.
-    capsule(560, 640, 548, 742, 40, CAT)
-    capsule(724, 640, 736, 742, 40, CAT)
-    mitt(540, 806, -10, smear=False)
-    mitt(748, 806, 10, smear=True)
-    # Hind paws peek out at the base, clean and pointedly visible.
-    ellipse(500, 914, 66, 30, CAT)
-    ellipse(784, 914, 66, 30, CAT)
-    for x in (478, 506, 534, 762, 790, 818):
-        capsule(x, 896, x, 922, 5, CAT_DARK)
-    # Tail wraps around the front of the rug, striped, tip by the paws.
-    arc(642, 862, 306, 78, 24, 156, 26, CAT)
-    for angle in (44, 72, 100, 128):
-        a = math.radians(angle)
-        x = 642 + 306 * math.cos(a)
-        y = 862 + 78 * math.sin(a)
-        capsule(x - 6, y - 20, x + 6, y + 20, 8, CAT_DARK)
+        for dy, lift in ((-18, -16), (2, 0), (22, 18)):
+            capsule(590 + side * 96, 692 + dy,
+                    590 + side * 252, 692 + dy + lift, 5, INK)
+    # Tucked front paw at the base and one leg line.
+    arc(452, 902, 92, 58, 180, 360, 7, INK)
+    capsule(742, 812, 742, 902, 7, INK)
+
+
+def oath_paw():
+    # The raised paw, pads to the viewer, swearing innocence.
+    outlined_ellipse(196, 428, 64, 84, CAT, 8)
+    ellipse(196, 462, 34, 28, PINK)
+    arc(196, 462, 34, 28, 0, 360, 5, INK)
+    for dx, dy in ((-38, 392), (-13, 376), (14, 376), (40, 396)):
+        ellipse(196 + dx, dy, 14, 18, PINK)
+        arc(196 + dx, dy, 14, 18, 0, 360, 4, INK)
+
+
+def scene():
+    rect(0, 0, SIZE, SIZE, CREAM)
+    ellipse(545, 500, 470, 470, SPOT)
+    cat_body()
+    bowl()
+    oath_paw()
+    # The evidence trail: droplets and one wet pawprint.
+    droplet(168, 856, 1.0)
+    droplet(150, 936, 0.8)
+    droplet(934, 836, 0.9)
+    droplet(902, 930, 0.75)
+    droplet(742, 952, 0.55)
+    wet_pawprint(545, 952, 1.15, CAT_DARK)
 
 
 def downsample():
@@ -314,10 +298,7 @@ def write_png(path, pixels):
 
 
 def main():
-    room()
-    paint_can_and_trail()
-    cat()
-    trail()
+    scene()
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.png")
